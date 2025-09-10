@@ -21,35 +21,75 @@ library(yaml)
 
 # Step 3: Process Course Materials ----------------------------------------
 
-# Function to read and process markdown files
-process_course_materials <- function(directory = "./course_materials") {
-  # Get all markdown files
-  files <- list.files(directory, pattern = "\\.qmd$", full.names = TRUE, recursive = TRUE)
+get_qmd_files <- function(user = "JihongZ", repo = "website-jihong",
+                          path = "teaching/2025-01-13-Experiment-Design") {
   
-  # Process each file
+  library(httr)
+  
+  # Create the URL to your course materials on GitHub
+  
+  path <- readLines("course_materials/course_materials_path")
+  download_url <- paste0("https://raw.githubusercontent.com/",
+                user,"/",
+                repo,"/main/teaching/2025-01-13-Experiment-Design/",
+                path)
+  
+  # Download each .qmd file
   course_content <- list()
-  
-  for (file_path in files) {
+  for (x in download_url) {
+    resp <- GET(x)
+    stop_for_status(resp)
+    
     # Read file content
-    content <- readLines(file_path, warn = FALSE)
+    content <- readLines(textConnection(content(resp, "text", encoding="UTF-8")), warn = FALSE)
     content <- paste(content, collapse = "\n")
     
     # Extract file name without extension
-    file_name <- basename(file_path)
+    file_name <- basename(x)
     file_name <- sub("\\.qmd$", "", file_name)
     
     # Store in our content list
     course_content[[file_name]] <- list(
-      path = file_path,
+      name = file_name,
+      path = x,
       content = content,
       type = ifelse(grepl("syllabus", file_name, ignore.case = TRUE), 
-                    "syllabus", "lecture")
-    )
+                    "syllabus", "lecture"))
   }
   
   return(course_content)
 }
-course_content <- process_course_materials(directory = "course_materials")
+
+
+# Function to read and process markdown files
+# process_course_materials <- function(directory = "./course_materials") {
+#   # Get all markdown files
+#   files <- list.files(directory, pattern = "\\.qmd$", full.names = TRUE, recursive = TRUE)
+# 
+#   # Process each file
+#   course_content <- list()
+# 
+#   for (file_path in files) {
+#     # Read file content
+#     content <- readLines(file_path, warn = FALSE)
+#     content <- paste(content, collapse = "\n")
+# 
+#     # Extract file name without extension
+#     file_name <- basename(file_path)
+#     file_name <- sub("\\.qmd$", "", file_name)
+# 
+#     # Store in our content list
+#     course_content[[file_name]] <- list(
+#       path = file_path,
+#       content = content,
+#       type = ifelse(grepl("syllabus", file_name, ignore.case = TRUE),
+#                     "syllabus", "lecture")
+#     )
+#   }
+# 
+#   return(course_content)
+# }
+# course_content <- process_course_materials(directory = "course_materials")
 
 
 # Step 4: Implement the Context Manager -----------------------------------
@@ -163,10 +203,6 @@ create_context_manager <- function(course_materials) {
   ))
 }
 
-context_manager <- create_context_manager(course_content)
-context_manager$get_messages(query = "what is the class of Sep.10")
-
-
 # Step 5: Implement the OpenAI API Client ---------------------------------
 
 # Create OpenAI API client
@@ -201,10 +237,10 @@ create_openai_client <- function(model = "gpt-4") {
 # Step 6: Create the AI Teaching Assistant --------------------------------
 
 # Create the AI Teaching Assistant
-create_ai_ta <- function(course_materials_dir = "./course_materials", 
+create_ai_ta <- function(user="JihongZ", repo="website-jihong", 
                          model = "gpt-4") {
   # Process course materials
-  course_materials <- process_course_materials(course_materials_dir)
+  course_materials <- get_qmd_files(user=user, repo=repo)
   
   # Create context manager
   context <- create_context_manager(course_materials)
@@ -264,10 +300,10 @@ create_ai_ta <- function(course_materials_dir = "./course_materials",
 # Step 7: Create a Simple CLI Interface -----------------------------------
 
 # Create a simple command-line interface
-run_ai_ta_cli <- function() {
+run_ai_ta_cli <- function(user="JihongZ", repo="website-jihong", model = "gpt-4") {
   # Initialize the AI TA
   cat("Initializing AI Teaching Assistant...\n")
-  ai_ta <- create_ai_ta()
+  ai_ta <- create_ai_ta(user=user, repo=repo, model = model)
   
   # Welcome message
   cat("\nAI Teaching Assistant initialized!\n")
@@ -307,4 +343,4 @@ run_ai_ta_cli <- function() {
 
 
 # Run the model! ----------------------------------------------------------
-run_ai_ta_cli()
+run_ai_ta_cli(model = "gpt-4.1-mini")
