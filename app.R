@@ -11,6 +11,7 @@ library(stringr)
 library(glue)
 library(markdown)
 library(yaml)
+library(httr)
 
 
 # Step 2: Create a Directory Structure ------------------------------------
@@ -24,11 +25,9 @@ library(yaml)
 get_qmd_files <- function(user = "JihongZ", repo = "website-jihong",
                           path = "teaching/2025-01-13-Experiment-Design") {
   
-  library(httr)
-  
   # Create the URL to your course materials on GitHub
   
-  path <- readLines("course_materials/course_materials_path")
+  path <- readLines(here::here("course_materials/course_materials_path"))
   download_url <- paste0("https://raw.githubusercontent.com/",
                 user,"/",
                 repo,"/main/teaching/2025-01-13-Experiment-Design/",
